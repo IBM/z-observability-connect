@@ -318,7 +318,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - sum(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[max($__rate_interval,2m)])) / sum(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[max($__rate_interval,2m)])))",
+          "expr": "clamp_min(\n  clamp_max(\n    100 * (1 - (\n      (\n        sum(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]))\n        or\n        (sum(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval])) * 0)\n      )\n      /\n      sum(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]))\n    )),\n    100\n  ),\n  0\n)",
           "instant": true,
           "legendFormat": "Reduction %",
           "refId": "A"
@@ -426,7 +426,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[max($__rate_interval,2m)]))",
+          "expr": "sum(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]))",
           "legendFormat": "Before VC",
           "range": true,
           "refId": "A"
@@ -437,14 +437,14 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[max($__rate_interval,2m)]))",
+          "expr": "sum(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]))",
           "instant": false,
           "legendFormat": "After VC",
           "range": true,
           "refId": "B"
         }
       ],
-      "title": "Total Span Rate \u2014 Before and After Volume Control",
+      "title": "Total Span Rate — Before and After Volume Control",
       "type": "timeseries"
     },
     {
@@ -502,7 +502,10 @@
                 "value": 80
               }
             ]
-          }
+          },
+          "min": 0,
+          "max": 100,
+          "unit": "percent"
         },
         "overrides": []
       },
@@ -538,11 +541,12 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * (1 -\n  sum by (mainframe_lpar_name) (rate(traces_span_metrics_calls_total{\n    zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\",\n    zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n    mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n  }[max($__rate_interval,2m)]))\n  /\n  sum by (mainframe_lpar_name) (rate(traces_span_metrics_calls_total{\n    zoc_feature=\"received\",\n    zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n    mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n  }[max($__rate_interval,2m)]))\n)",
+          "expr": "clamp_min(\n  clamp_max(\n    100 * (1 - (\n      (\n        sum by (mainframe_lpar_name) (rate(traces_span_metrics_calls_total{\n          zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\",\n          zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n          mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n        }[$__rate_interval]))\n        or on(mainframe_lpar_name)\n        (sum by (mainframe_lpar_name) (rate(traces_span_metrics_calls_total{\n          zoc_feature=\"received\",\n          zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n          mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n        }[$__rate_interval])) * 0)\n      )\n      /\n      sum by (mainframe_lpar_name) (rate(traces_span_metrics_calls_total{\n        zoc_feature=\"received\",\n        zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n        mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n      }[$__rate_interval]))\n    )),\n    100\n  ),\n  0\n)",
           "instant": false,
           "legendFormat": "__auto",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "30s"
         }
       ],
       "title": "Volume Reduction % by LPAR with Volume Control ",
@@ -603,7 +607,10 @@
                 "value": 80
               }
             ]
-          }
+          },
+          "min": 0,
+          "max": 100,
+          "unit": "percent"
         },
         "overrides": []
       },
@@ -639,11 +646,12 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * (1 -\n  sum by (zos_sysplex, zos_sysplex_name) (rate(traces_span_metrics_calls_total{\n    zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\",\n    zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n    mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n  }[max($__rate_interval,2m)]))\n  /\n  sum by (zos_sysplex, zos_sysplex_name) (rate(traces_span_metrics_calls_total{\n    zoc_feature=\"received\",\n    zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n    mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n  }[max($__rate_interval,2m)]))\n)",
+          "expr": "clamp_min(\n  clamp_max(\n    100 * (1 - (\n      (\n        sum by (zos_sysplex, zos_sysplex_name) (rate(traces_span_metrics_calls_total{\n          zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\",\n          zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n          mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n        }[$__rate_interval]))\n        or on(zos_sysplex, zos_sysplex_name)\n        (sum by (zos_sysplex, zos_sysplex_name) (rate(traces_span_metrics_calls_total{\n          zoc_feature=\"received\",\n          zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n          mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n        }[$__rate_interval])) * 0)\n      )\n      /\n      sum by (zos_sysplex, zos_sysplex_name) (rate(traces_span_metrics_calls_total{\n        zoc_feature=\"received\",\n        zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n        mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n      }[$__rate_interval]))\n    )),\n    100\n  ),\n  0\n)",
           "instant": false,
-          "legendFormat": "__auto",
+          "legendFormat": "{{zos_sysplex}}{{zos_sysplex_name}}",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "30s"
         }
       ],
       "title": "Volume Reduction % by Sysplex with Volume Control",
@@ -704,7 +712,10 @@
                 "value": 80
               }
             ]
-          }
+          },
+          "min": 0,
+          "max": 100,
+          "unit": "percent"
         },
         "overrides": []
       },
@@ -740,11 +751,12 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * (1 -\n  sum by (subsystem) (\n    label_replace(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", tps_system=\"cics\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\", span_name=~\".*(${subsystem:pipe}).*\"}[max($__rate_interval,2m)]), \"subsystem\", \"CICS\", \"\", \"\")\n    or\n    label_replace(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", db_system_name=\"ibm.db2\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\", span_name=~\".*(${subsystem:pipe}).*\"}[max($__rate_interval,2m)]), \"subsystem\", \"DB2\", \"\", \"\")\n    or\n    label_replace(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", messaging_system=\"ibmmq\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\", span_name=~\".*(${subsystem:pipe}).*\"}[max($__rate_interval,2m)]), \"subsystem\", \"MQ\", \"\", \"\")\n    or\n    label_replace(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", ibm_ims_transaction!=\"\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\", span_name=~\".*(${subsystem:pipe}).*\"}[max($__rate_interval,2m)]), \"subsystem\", \"IMS\", \"\", \"\")\n  )\n  /\n  sum by (subsystem) (\n    label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", tps_system=\"cics\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\", span_name=~\".*(${subsystem:pipe}).*\"}[max($__rate_interval,2m)]), \"subsystem\", \"CICS\", \"\", \"\")\n    or\n    label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", db_system_name=\"ibm.db2\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\", span_name=~\".*(${subsystem:pipe}).*\"}[max($__rate_interval,2m)]), \"subsystem\", \"DB2\", \"\", \"\")\n    or\n    label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", messaging_system=\"ibmmq\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\", span_name=~\".*(${subsystem:pipe}).*\"}[max($__rate_interval,2m)]), \"subsystem\", \"MQ\", \"\", \"\")\n    or\n    label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", ibm_ims_transaction!=\"\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\", span_name=~\".*(${subsystem:pipe}).*\"}[max($__rate_interval,2m)]), \"subsystem\", \"IMS\", \"\", \"\")\n  )\n)",
+          "expr": "clamp_min(\n  clamp_max(\n    100 * (1 - (\n      (\n        sum by (subsystem) (\n          label_replace(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", tps_system=\"cics\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"CICS\", \"\", \"\")\n          or\n          label_replace(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", db_system_name=~\"ibm.db2|.*db2.*\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"DB2\", \"\", \"\")\n          or\n          label_replace(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", messaging_system=\"ibmmq\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"MQ\", \"\", \"\")\n          or\n          label_replace(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", ibm_ims_transaction!=\"\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"IMS\", \"\", \"\")\n        )\n        or on(subsystem)\n        (\n          sum by (subsystem) (\n            label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", tps_system=\"cics\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"CICS\", \"\", \"\")\n            or\n            label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", db_system_name=~\"ibm.db2|.*db2.*\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"DB2\", \"\", \"\")\n            or\n            label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", messaging_system=\"ibmmq\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"MQ\", \"\", \"\")\n            or\n            label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", ibm_ims_transaction!=\"\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"IMS\", \"\", \"\")\n          ) * 0\n        )\n      )\n      /\n      sum by (subsystem) (\n        label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", tps_system=\"cics\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"CICS\", \"\", \"\")\n        or\n        label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", db_system_name=~\"ibm.db2|.*db2.*\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"DB2\", \"\", \"\")\n        or\n        label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", messaging_system=\"ibmmq\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"MQ\", \"\", \"\")\n        or\n        label_replace(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", ibm_ims_transaction!=\"\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]), \"subsystem\", \"IMS\", \"\", \"\")\n      )\n    )),\n    100\n  ),\n  0\n)",
           "instant": false,
           "legendFormat": "__auto",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "30s"
         }
       ],
       "title": "Volume Reduction % by Subsystem with Volume Control",
@@ -805,7 +817,10 @@
                 "value": 80
               }
             ]
-          }
+          },
+          "min": 0,
+          "max": 100,
+          "unit": "percent"
         },
         "overrides": []
       },
@@ -841,11 +856,12 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * (1 -\n  sum by (service_name) (rate(traces_span_metrics_calls_total{\n    zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\",\n    zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n    mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\",\n    span_name=~\".*(${subsystem:pipe}).*\"\n  }[max($__rate_interval,2m)]))\n  /\n  sum by (service_name) (rate(traces_span_metrics_calls_total{\n    zoc_feature=\"received\",\n    zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n    mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\",\n    span_name=~\".*(${subsystem:pipe}).*\"\n  }[max($__rate_interval,2m)]))\n)",
+          "expr": "clamp_min(\n  clamp_max(\n    100 * (1 - (\n      (\n        sum by (service_name) (rate(traces_span_metrics_calls_total{\n          zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\",\n          zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n          mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n        }[$__rate_interval]))\n        or on(service_name)\n        (sum by (service_name) (rate(traces_span_metrics_calls_total{\n          zoc_feature=\"received\",\n          zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n          mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n        }[$__rate_interval])) * 0)\n      )\n      /\n      sum by (service_name) (rate(traces_span_metrics_calls_total{\n        zoc_feature=\"received\",\n        zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\",\n        mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"\n      }[$__rate_interval]))\n    )),\n    100\n  ),\n  0\n)",
           "instant": false,
           "legendFormat": "__auto",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "30s"
         }
       ],
       "title": "Volume Reduction % by Services with Volume Control",
@@ -1305,7 +1321,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", db_system_name=\"ibm.db2\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\", span_name=~\".*(${subsystem:pipe}).*\"}[$__rate_interval]))",
+          "expr": "sum(rate(traces_span_metrics_calls_total{zoc_feature=\"received\", db_system_name=~\"ibm.db2|.*db2.*\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]))",
           "legendFormat": "DB2 - Before VC ",
           "range": true,
           "refId": "B"
@@ -1349,7 +1365,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", db_system_name=\"ibm.db2\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\", span_name=~\".*(${subsystem:pipe}).*\"}[$__rate_interval]))",
+          "expr": "sum(rate(traces_span_metrics_calls_total{zoc_feature=~\"vc_filtered|vc_filtered_ts_sampled\", db_system_name=~\"ibm.db2|.*db2.*\", zos_sysplex=~\"$sysplex|^$\", zos_sysplex_name=~\"$sysplex|^$\", mainframe_lpar_name=~\"$lpar\", service_name=~\"$service\"}[$__rate_interval]))",
           "legendFormat": "DB2 - After VC ",
           "range": true,
           "refId": "F"
@@ -1728,7 +1744,7 @@
     ]
   },
   "time": {
-    "from": "now-5m",
+    "from": "now-15m",
     "to": "now"
   },
   "timepicker": {
@@ -1748,59 +1764,5 @@
   "timezone": "browser",
   "title": "ZTC Span Metrics with Volume Control Enabled",
   "uid": "g3mzlj",
-  "version": 0,
-  "__inputs": [
-    {
-      "name": "DS_PROMETHEUS_REMOTE_WRITE",
-      "label": "prometheus_remote_write",
-      "description": "",
-      "type": "datasource",
-      "pluginId": "prometheus",
-      "pluginName": "Prometheus"
-    }
-  ],
-  "__requires": [
-    {
-      "type": "panel",
-      "id": "bargauge",
-      "name": "Bar gauge",
-      "version": ""
-    },
-    {
-      "type": "panel",
-      "id": "gauge",
-      "name": "Gauge",
-      "version": ""
-    },
-    {
-      "type": "grafana",
-      "id": "grafana",
-      "name": "Grafana",
-      "version": "13.0.1+security-01"
-    },
-    {
-      "type": "panel",
-      "id": "piechart",
-      "name": "Pie chart",
-      "version": ""
-    },
-    {
-      "type": "datasource",
-      "id": "prometheus",
-      "name": "Prometheus",
-      "version": "1.0.0"
-    },
-    {
-      "type": "panel",
-      "id": "stat",
-      "name": "Stat",
-      "version": ""
-    },
-    {
-      "type": "panel",
-      "id": "timeseries",
-      "name": "Time series",
-      "version": ""
-    }
-  ]
+  "version": 0
 }
